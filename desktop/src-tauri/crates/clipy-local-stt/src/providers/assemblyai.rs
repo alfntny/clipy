@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use super::http::{client, request_json, sleep, upload_body};
 use super::{engine_name, AudioInput};
-use crate::chunking::{group_words_into_segments, to_timeline, RelativeSegment, TimedWord};
+use crate::chunking::{group_words_into_segments, to_timeline_within, RelativeSegment, TimedWord};
 use crate::error::{ProviderError, Result};
 use crate::util::{join_url, urlencode};
 use crate::Transcript;
@@ -138,9 +138,11 @@ pub(crate) fn transcribe(
         }
     };
     Ok(Transcript {
-        segments: to_timeline(segments),
+        segments: to_timeline_within(segments, input.duration_sec()),
         engine: engine_name(PROVIDER, model),
-        language: job.language_code,
+        // jw is AssemblyAI's own old code for Javanese; normalize it (and
+        // any region tag) the same way every other provider's value is.
+        language: super::language::language_code(job.language_code.as_deref()),
         gaps: Vec::new(),
     })
 }
